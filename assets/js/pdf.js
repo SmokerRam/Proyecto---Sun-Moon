@@ -3,7 +3,7 @@
  *
  * SunMoon.pdf.generar(datos) recibe:
  *   {
- *     cliente: { nombre, tel, email, tipo, fecha (AAAA-MM-DD), horaEntrega (HH:MM), horaEvento (HH:MM), lugar, notas },
+ *     cliente: { nombre, tel, email, tipo, fecha (AAAA-MM-DD), fechaFin (AAAA-MM-DD, opcional), horaEntrega (HH:MM), horaEvento (HH:MM), lugar, notas },
  *     lineas:  [{ grupo, nombre, cant, precio, sub }],
  *     total:   number
  *   }
@@ -114,7 +114,9 @@
       ["Teléfono", cliente.tel],
       ["Correo", cliente.email],
       ["Evento", cliente.tipo],
-      ["Fecha", u.fmtFecha(cliente.fecha)],
+      cliente.fechaFin
+        ? ["Fechas", "Del " + u.fmtFecha(cliente.fecha) + " al " + u.fmtFecha(cliente.fechaFin)]
+        : ["Fecha", u.fmtFecha(cliente.fecha)],
       ["Lugar", cliente.lugar],
       ["Hora de entrega", cliente.horaEntrega ? u.fmtHora(cliente.horaEntrega) : ""],
       ["Hora del evento", cliente.horaEvento ? u.fmtHora(cliente.horaEvento) : ""]
@@ -336,7 +338,9 @@
       ["Teléfono", cliente.tel],
       ["Correo", cliente.email],
       ["Evento", cliente.tipo],
-      ["Fecha", u.fmtFecha(cliente.fecha)],
+      cliente.fechaFin
+        ? ["Fechas", "Del " + u.fmtFecha(cliente.fecha) + " al " + u.fmtFecha(cliente.fechaFin)]
+        : ["Fecha", u.fmtFecha(cliente.fecha)],
       ["Lugar", cliente.lugar],
       ["Hora de entrega", cliente.horaEntrega ? u.fmtHora(cliente.horaEntrega) : ""],
       ["Hora del evento", cliente.horaEvento ? u.fmtHora(cliente.horaEvento) : ""]

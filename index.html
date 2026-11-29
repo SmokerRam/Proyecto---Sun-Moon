@@ -91,6 +91,14 @@
                 </select>
               </div>
             </div>
+            <div class="field check">
+              <label><input id="multidia" name="multidia" type="checkbox"> El evento dura más de un día</label>
+            </div>
+            <div class="field" id="campo-fecha-fin" hidden>
+              <label for="fechaFin">Fecha de término del evento <i>*</i></label>
+              <input id="fechaFin" name="fechaFin" type="text" lang="es-GT" placeholder="dd/mm/aaaa">
+              <span class="err" id="e-fechaFin"></span>
+            </div>
             <div class="row2">
               <div class="field">
                 <label for="hentrega">Hora de entrega <i>*</i></label>
@@ -117,6 +125,7 @@
         </form>
 
         <ul class="lines" id="lines" aria-live="polite"></ul>
+        <p class="note" id="nota-multidia" hidden>Evento de varios días: los precios se cobran al doble y los manteles y sobremanteles se duplican.</p>
         <div class="total"><span>Total estimado</span><span id="total">Q0.00</span></div>
 
         <div class="btns">

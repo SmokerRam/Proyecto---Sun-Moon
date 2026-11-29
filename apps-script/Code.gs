@@ -78,6 +78,7 @@ function leerDatos_(e) {
     tel: texto_(raw.tel, 30),
     tipo: texto_(raw.tipo, 40),
     fecha: texto_(raw.fecha, 80),
+    fechaFin: texto_(raw.fechaFin, 80), // solo en eventos de más de un día
     horaEntrega: texto_(raw.horaEntrega, 20),
     horaEvento: texto_(raw.horaEvento, 20),
     lugar: texto_(raw.lugar, 200),
@@ -144,7 +145,8 @@ function enviarCorreos_(d) {
 
   var filas = [
     ["Evento", d.tipo],
-    ["Fecha", d.fecha],
+    [d.fechaFin ? "Fecha de inicio" : "Fecha", d.fecha],
+    ["Fecha de término", d.fechaFin],
     ["Hora de entrega", d.horaEntrega],
     ["Hora del evento", d.horaEvento],
     ["Lugar", d.lugar]
