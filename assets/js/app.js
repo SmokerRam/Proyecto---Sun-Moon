@@ -22,6 +22,7 @@
   cfg.grupos.forEach(function (g) {
     g.items.forEach(function (it) {
       it.grupo = g.titulo;
+      it.duplica = !!g.duplicaEnMultiDia;
       items.push(it);
       qty[it.id] = 0;
     });
@@ -61,7 +62,7 @@
         fila.innerHTML =
           "<div class=\"item-info\"><div class=\"nm\">" + it.nombre + "</div>" +
           "<div class=\"ds\">" + it.desc + "</div>" + opcionesColor +
-          "<div class=\"pr\"><strong>" + u.money(it.precio) + "</strong> c/u · subtotal " +
+          "<div class=\"pr\"><strong id=\"pu-" + it.id + "\">" + u.money(it.precio) + "</strong> c/u · subtotal " +
           "<span id=\"sub-" + it.id + "\">" + u.money(0) + "</span></div></div>" +
           "<div class=\"stepper\" role=\"group\" aria-label=\"Cantidad de " + it.nombre + "\">" +
           "<button type=\"button\" data-id=\"" + it.id + "\" data-d=\"-1\" aria-label=\"Quitar uno\">−</button>" +
@@ -106,6 +107,20 @@
     render();
   }
 
+  // ---------- Evento de varios días ----------
+  // Con la casilla marcada, todos los precios se multiplican por factorPrecio y solo los grupos con
+  // duplicaEnMultiDia (manteles y sobremanteles) multiplican también la cantidad. Ver config.js.
+  function esMultiDia() {
+    var el = $("multidia");
+    return !!(el && el.checked);
+  }
+  function precioEfectivo(it) {
+    return it.precio * (esMultiDia() ? cfg.multiDia.factorPrecio : 1);
+  }
+  function cantidadEfectiva(it) {
+    return qty[it.id] * (esMultiDia() && it.duplica ? cfg.multiDia.factorCantidad : 1);
+  }
+
   // ---------- Selección y total ----------
   function seleccionados() {
     return items
@@ -114,10 +129,10 @@
         return {
           grupo: it.grupo,
           nombre: it.nombre,
-          cant: qty[it.id],
-          precio: it.precio,
+          cant: cantidadEfectiva(it),
+          precio: precioEfectivo(it),
           color: colores[it.id] ? (colores[it.id].valor === "Otro" ? colores[it.id].otro : colores[it.id].valor) : "",
-          sub: qty[it.id] * it.precio
+          sub: cantidadEfectiva(it) * precioEfectivo(it)
         };
       });
   }
@@ -129,8 +144,11 @@
   function render() {
     var sel = seleccionados();
 
+    $("nota-multidia").hidden = !esMultiDia();
+
     items.forEach(function (it) {
-      $("sub-" + it.id).textContent = u.money(qty[it.id] * it.precio);
+      $("pu-" + it.id).textContent = u.money(precioEfectivo(it));
+      $("sub-" + it.id).textContent = u.money(cantidadEfectiva(it) * precioEfectivo(it));
       $("row-" + it.id).classList.toggle("on", qty[it.id] > 0);
       if (colores[it.id]) {
         var selectColor = $("color-" + it.id);
@@ -166,6 +184,8 @@
       email: val("email"),
       tipo: val("tipo"),
       fecha: val("fecha"),
+      multidia: esMultiDia(),
+      fechaFin: esMultiDia() ? val("fechaFin") : "",
       horaEntrega: val("hentrega"),
       horaEvento: val("hevento"),
       lugar: val("lugar"),
@@ -232,6 +252,11 @@
     // El correo es opcional, pero si lo escriben debe estar completo.
     revisar("email", !val("email") || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val("email")), "Revisa el correo: parece incompleto.");
     revisar("fecha", !!val("fecha") && val("fecha") >= u.hoyISO(), "Elige una fecha desde hoy en adelante.");
+    if (esMultiDia()) {
+      // Las fechas son "AAAA-MM-DD", así que también se comparan como texto.
+      revisar("fechaFin", !!val("fechaFin") && !!val("fecha") && val("fechaFin") >= val("fecha"),
+        "Indica una fecha de término igual o posterior a la de inicio.");
+    }
     revisar("hentrega", !!val("hentrega"), "Indica a qué hora quieres la entrega.");
     revisar("hevento", !!val("hevento"), "Indica a qué hora empieza el evento.");
     // Las horas son "HH:MM", así que se pueden comparar como texto. Solo se compara si ambas existen.
@@ -282,7 +307,8 @@
     var c = datosCliente();
     var t = "Hola, quiero cotizar un evento con " + cfg.negocio + ".\n";
     if (c.nombre) { t += "Nombre: " + c.nombre + "\n"; }
-    if (c.fecha) { t += "Fecha: " + u.fmtFecha(c.fecha) + "\n"; }
+    if (c.fecha && c.fechaFin) { t += "Fechas: del " + u.fmtFecha(c.fecha) + " al " + u.fmtFecha(c.fechaFin) + "\n"; }
+    else if (c.fecha) { t += "Fecha: " + u.fmtFecha(c.fecha) + "\n"; }
     if (c.horaEntrega) { t += "Hora de entrega: " + u.fmtHora(c.horaEntrega) + "\n"; }
     if (c.horaEvento) { t += "Hora del evento: " + u.fmtHora(c.horaEvento) + "\n"; }
     if (c.lugar) { t += "Lugar: " + c.lugar + "\n"; }
@@ -359,6 +385,7 @@
         tel: c.tel,
         tipo: c.tipo,
         fecha: u.fmtFecha(c.fecha),
+        fechaFin: c.fechaFin ? u.fmtFecha(c.fechaFin) : "",
         horaEntrega: u.fmtHora(c.horaEntrega),
         horaEvento: u.fmtHora(c.horaEvento),
         lugar: c.lugar,
@@ -420,11 +447,22 @@
       setEstado("Se abrirá WhatsApp con el resumen. Adjunta el PDF que descargaste.", "ok");
     });
 
-    ["nombre", "tel", "fecha", "hentrega", "hevento", "lugar"].forEach(function (id) {
+    ["nombre", "tel", "fecha", "fechaFin", "hentrega", "hevento", "lugar"].forEach(function (id) {
       var campo = $(id);
       if (campo) {
         campo.addEventListener("input", function () { $("btn-wa").href = enlaceWhatsApp(); });
       }
+    });
+
+    $("multidia").addEventListener("change", function () {
+      var campoFin = $("campo-fecha-fin"), fin = $("fechaFin");
+      campoFin.hidden = !this.checked;
+      if (!this.checked) {
+        // Al quitar la opción se borra la fecha de término para que no se quede guardada sin uso.
+        setError("fechaFin", "");
+        if (fin) { if (fin._flatpickr) { fin._flatpickr.clear(); } fin.value = ""; }
+      }
+      render();
     });
   }
 
@@ -441,6 +479,22 @@
         minDate: u.hoyISO(),
         // En celular se usa este mismo calendario en vez del selector nativo: así el campo se ve igual
         // que los demás (con "dd/mm/aaaa" visible) y no se sale de su columna en iPhone.
+        disableMobile: true,
+        // La fecha de término no puede ser anterior a la de inicio.
+        onChange: function (fechas, texto) {
+          var fin = $("fechaFin") && $("fechaFin")._flatpickr;
+          if (fin) { fin.set("minDate", texto || u.hoyISO()); }
+          $("btn-wa").href = enlaceWhatsApp();
+        }
+      });
+    }
+    if ($("fechaFin") && window.flatpickr) {
+      flatpickr("#fechaFin", {
+        locale: "es",
+        altInput: true,
+        altFormat: "d/m/Y",
+        dateFormat: "Y-m-d",
+        minDate: u.hoyISO(),
         disableMobile: true
       });
     }

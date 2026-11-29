@@ -25,6 +25,13 @@ window.SunMoon.config = {
   validezDias: 7,
   moneda: "Q",
 
+  // Evento de más de un día: se cobra el doble de precio en todos los artículos (factorPrecio) y los
+  // grupos marcados con duplicaEnMultiDia duplican también la cantidad (factorCantidad).
+  multiDia: {
+    factorPrecio: 2,
+    factorCantidad: 2
+  },
+
   // Carrusel "Conoce nuestro mobiliario". Cada foto apunta a un artículo del catálogo (itemId):
   // el nombre, la descripción y el precio salen de ahí, así que solo hay que mantener los precios abajo.
   // Las fotos viven en assets/img/productos/ (formato 4:3, fondo blanco, de preferencia .webp).
@@ -71,6 +78,7 @@ window.SunMoon.config = {
       id: "manteles",
       titulo: "Manteles",
       nota: "Precio por unidad, por evento",
+      duplicaEnMultiDia: true,
       items: [
         { id: "mt1", nombre: "Mantel Rectangular", desc: "Para mesa rectangular", precio: 15, colores: ["Blanco", "Negro", "Rojo", "Otro"] },
         { id: "mt2", nombre: "Mantel Redondo", desc: "Para mesa redonda", precio: 25, colores: ["Blanco", "Negro", "Otro"] },
@@ -81,6 +89,7 @@ window.SunMoon.config = {
       id: "sobre-manteles",
       titulo: "Sobremanteles",
       nota: "Precio por unidad, por evento",
+      duplicaEnMultiDia: true,
       items: [
         { id: "sm1", nombre: "Sobremantel Rectangular", desc: "Para mesa rectangular", precio: 15, colores: ["Rojo", "Gris", "Verde", "Otro"] },
         { id: "sm2", nombre: "Sobremantel Redondo", desc: "Para mesa redonda", precio: 25, colores: ["Celeste", "Negro", "Otro"] }
